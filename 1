@@ -1,0 +1,323 @@
+import React, { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+export default function GAENoteApp() {
+  const [note, setNote] = useState("");
+
+  const [form, setForm] = useState({
+    laterality: "",
+    indication: "",
+    indicationOther: "",
+    klGrade: "",
+    symptoms: [],
+
+    access: [],
+    ultrasound: false,
+    sheath: "",
+    sheathOther: "",
+    catheter: "",
+    catheterOther: "",
+    microcatheter: "",
+    microcatheterOther: "",
+
+    embolized: [],
+
+    embolicAgent: "",
+    embolicOther: "",
+    microsphereSize: "",
+    microsphereOther: "",
+    endpoint: "", // Mild, Moderate, Near Stasis, Complete
+    vesselCount: "",
+
+    sedation: "",
+    sedationTime: "",
+
+    fluoroTime: "",
+    dap: "",
+    contrast: "",
+
+    complications: [],
+    complicationsOther: "",
+
+    disposition: "",
+    medications: [],
+    closure: "",
+    closureDevice: ""
+  });
+
+  const handleChange = (f, v) => setForm(prev => ({ ...prev, [f]: v }));
+
+  const toggle = (field, value) => {
+    const arr = form[field] || [];
+    handleChange(field, arr.includes(value) ? arr.filter(v => v !== value) : [...arr, value]);
+  };
+
+  const safeJoin = (arr) => arr.length ? arr.join(", ") : "not specified";
+
+  const getIndication = () => form.indication === "Other" ? form.indicationOther : form.indication;
+  const getSheath = () => form.sheath === "Other" ? form.sheathOther : form.sheath;
+  const getCatheter = () => form.catheter === "Other" ? form.catheterOther : form.catheter;
+  const getMicro = () => form.microcatheter === "Other" ? form.microcatheterOther : form.microcatheter;
+  const getEmbolic = () => form.embolicAgent === "Other" ? form.embolicOther : form.embolicAgent;
+  const getSize = () => form.microsphereSize === "Other" ? form.microsphereOther : form.microsphereSize;
+
+  const generateNote = () => {
+    const indication = getIndication() || "clinical indication not specified";
+    const symptoms = safeJoin(form.symptoms);
+    const access = safeJoin(form.access);
+    const sheath = getSheath() || "unspecified sheath";
+    const catheter = getCatheter() || "diagnostic catheter";
+    const micro = getMicro() || "microcatheter system";
+    const vessels = safeJoin(form.embolized);
+    const embolic = getEmbolic() || "embolization material";
+    const size = getSize() ? ` (${getSize()})` : "";
+
+    let endpointText = "";
+    if (form.endpoint === "Mild") {
+      endpointText = "Embolization resulted in mild reduction of hypervascularity with partial pruning of neovessels and preserved antegrade flow.";
+    } else if (form.endpoint === "Moderate") {
+      endpointText = "Embolization resulted in moderate pruning of abnormal neovessels with noticeable reduction in hypervascularity and slowed antegrade flow.";
+    } else if (form.endpoint === "Near Stasis") {
+      endpointText = "Embolization was continued until near stasis was achieved, with marked reduction in antegrade flow and pruning of pathologic neovessels while preserving normal arterial branches.";
+    } else if (form.endpoint === "Complete") {
+      endpointText = "Embolization achieved complete stasis within the treated vessels with elimination of pathologic hypervascularity.";
+    } else {
+      endpointText = "Embolization was performed with careful attention to flow dynamics and avoidance of non-target embolization.";
+    }
+
+    const sedation = form.sedation || "local anesthesia";
+    const sedationLine = form.sedation === "Moderate Sedation"
+      ? `${sedation} was administered for ${form.sedationTime || "unspecified"} minutes with continuous physiologic monitoring.`
+      : sedation;
+
+    const complications = form.complications.includes("Other")
+      ? form.complicationsOther
+      : (form.complications.length ? form.complications.join(", ") : "no immediate complications");
+
+    return `
+PROCEDURE: Genicular Artery Embolization of the ${form.laterality || "unspecified"} knee
+
+INDICATION:
+The patient presents with ${indication} (Kellgren-Lawrence grade ${form.klGrade || "not specified"}) with reported symptoms including ${symptoms}.
+
+CONSENT AND TIMEOUT:
+Informed consent was obtained prior to the procedure. A formal timeout was performed confirming patient identity, procedure, and laterality.
+
+ANESTHESIA / SEDATION:
+${sedationLine}
+
+PROCEDURE IN DETAIL:
+The patient was brought to the angiography suite and positioned supine. The procedure was performed using full sterile technique including cap, mask, sterile gown, sterile gloves, and large sterile drape. The skin was prepped with antiseptic solution and allowed to dry in standard fashion. Local anesthetic (1% lidocaine) was infiltrated at the access site.
+
+The ${access} was accessed ${form.ultrasound ? "under real-time ultrasound guidance" : "using standard technique"}. A micropuncture technique was utilized, and following successful arterial access, a ${sheath} vascular sheath was placed.
+
+A ${catheter} catheter was advanced, and selective catheterization of the genicular arterial branches was performed using a ${micro}. Diagnostic angiography demonstrated hypervascularity corresponding to the patient’s symptomatic distribution.
+
+Target vessels including ${vessels} were selectively catheterized. Embolization was performed using ${embolic}${size}. ${endpointText} Completion angiography demonstrated decreased hypervascularity, slowed arterial inflow, and preservation of non-target territories without evidence of reflux or off-target embolization.
+
+FLUOROSCOPY AND CONTRAST:
+Total fluoroscopy time was ${form.fluoroTime || "not recorded"} minutes with a dose area product (DAP) of ${form.dap || "not recorded"}. A total of ${form.contrast || "not recorded"} mL of contrast was administered.
+
+COMPLICATIONS:
+There were ${complications}.
+
+DISPOSITION:
+The patient was ${form.disposition || "disposition not specified"} following the procedure.
+
+MEDICATIONS:
+Post-procedure medications included ${form.medications.length ? form.medications.join(", ") : "standard analgesic regimen"}.
+
+CLOSURE:
+Hemostasis was achieved using ${form.closure === "Manual" ? "manual compression" : form.closure === "Device" ? `${form.closureDevice || "closure device"}` : "standard technique"} with successful hemostasis and no immediate access site complications.
+
+IMPRESSION:
+Technically successful ${form.laterality || ""} genicular artery embolization with appropriate angiographic endpoint achieved, including reduction of pathologic hypervascularity while maintaining perfusion to surrounding tissues.
+
+---
+BILLING SUMMARY:
+CPT 37243${form.laterality === "Right" ? "-RT" : form.laterality === "Left" ? "-LT" : ""}${form.sedation === "Moderate Sedation" && parseInt(form.sedationTime) > 10 ? ", 99152" : ""}
+`;
+  };
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto">
+      <Tabs defaultValue="patient">
+        <TabsList className="grid grid-cols-3">
+          <TabsTrigger value="patient">Patient</TabsTrigger>
+          <TabsTrigger value="procedure">Procedure</TabsTrigger>
+          <TabsTrigger value="output">Output</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="patient">
+          <Card><CardContent className="p-4 space-y-4">
+
+            <Select onValueChange={(v)=>handleChange("laterality",v)}>
+              <SelectTrigger><SelectValue placeholder="Laterality"/></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Right">Right</SelectItem>
+                <SelectItem value="Left">Left</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select onValueChange={(v)=>handleChange("indication",v)}>
+              <SelectTrigger><SelectValue placeholder="Indication"/></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Osteoarthritis">Osteoarthritis</SelectItem>
+                <SelectItem value="Post-surgical pain">Post-surgical pain</SelectItem>
+                <SelectItem value="Hemarthrosis">Hemarthrosis</SelectItem>
+                <SelectItem value="Other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+            {form.indication === "Other" && <Input placeholder="Specify" onChange={(e)=>handleChange("indicationOther",e.target.value)}/>}
+
+            <Select onValueChange={(v)=>handleChange("klGrade",v)}>
+              <SelectTrigger><SelectValue placeholder="KL Grade"/></SelectTrigger>
+              <SelectContent>{["I","II","III","IV"].map(x=>(<SelectItem key={x} value={x}>{x}</SelectItem>))}</SelectContent>
+            </Select>
+
+            <div>
+              <p>Symptoms</p>
+              {["Medial","Lateral","Anterior pain","Swelling","Mechanical","Reduced mobility"].map(s=> (
+                <Button key={s} onClick={()=>toggle("symptoms",s)} variant={form.symptoms.includes(s)?"default":"outline"} className="mr-2 mt-2">{s}</Button>
+              ))}
+            </div>
+
+          </CardContent></Card>
+        </TabsContent>
+
+        <TabsContent value="procedure">
+          <Card><CardContent className="p-4 space-y-4">
+
+            <div>
+              <p>Access</p>
+              {["Right CFA","Left CFA","Right SFA","Left SFA","Right radial","Left radial"].map(a=> (
+                <Button key={a} onClick={()=>toggle("access",a)} variant={form.access.includes(a)?"default":"outline"} className="mr-2 mt-2">{a}</Button>
+              ))}
+            </div>
+
+            <Button onClick={()=>handleChange("ultrasound",!form.ultrasound)} variant={form.ultrasound?"default":"outline"}>Ultrasound Guidance</Button>
+
+            <Select onValueChange={(v)=>handleChange("sheath",v)}>
+              <SelectTrigger><SelectValue placeholder="Sheath"/></SelectTrigger>
+              <SelectContent>
+                {["4F","5F","6F","Other"].map(x=>(<SelectItem key={x} value={x}>{x}</SelectItem>))}
+              </SelectContent>
+            </Select>
+            {form.sheath==="Other" && <Input placeholder="Specify sheath" onChange={(e)=>handleChange("sheathOther",e.target.value)}/>}
+
+            <Select onValueChange={(v)=>handleChange("catheter",v)}>
+              <SelectTrigger><SelectValue placeholder="Catheter"/></SelectTrigger>
+              <SelectContent>
+                {["Cobra","Berenstein","Reverse curve","Multipurpose","JB1","Microcatheter system","Other"].map(x=>(<SelectItem key={x} value={x}>{x}</SelectItem>))}
+              </SelectContent>
+            </Select>
+            {form.catheter==="Other" && <Input placeholder="Specify catheter" onChange={(e)=>handleChange("catheterOther",e.target.value)}/>}
+
+            <Select onValueChange={(v)=>handleChange("microcatheter",v)}>
+              <SelectTrigger><SelectValue placeholder="Microcatheter"/></SelectTrigger>
+              <SelectContent>
+                {["Progreat","Renegade","Lantern","Direxion","Other"].map(x=>(<SelectItem key={x} value={x}>{x}</SelectItem>))}
+              </SelectContent>
+            </Select>
+            {form.microcatheter==="Other" && <Input placeholder="Specify microcatheter" onChange={(e)=>handleChange("microcatheterOther",e.target.value)}/>}
+
+            <div>
+              <p>Target Vessels</p>
+              {["SMGA","SLGA","Intermediate","IMGA","ILGA","Descending genicular","Recurrent tibial"].map(v=> (
+                <Button key={v} onClick={()=>toggle("embolized",v)} variant={form.embolized.includes(v)?"default":"outline"} className="mr-2 mt-2">{v}</Button>
+              ))}
+            </div>
+
+            <Select onValueChange={(v)=>handleChange("embolicAgent",v)}>
+              <SelectTrigger><SelectValue placeholder="Embolic"/></SelectTrigger>
+              <SelectContent>
+                {["Microspheres","Imipenem-cilastatin","Other"].map(x=>(<SelectItem key={x} value={x}>{x}</SelectItem>))}
+              </SelectContent>
+            </Select>
+            {form.embolicAgent==="Other" && <Input placeholder="Specify embolic" onChange={(e)=>handleChange("embolicOther",e.target.value)}/>}
+
+            <Select onValueChange={(v)=>handleChange("microsphereSize",v)}>
+              <SelectTrigger><SelectValue placeholder="Size"/></SelectTrigger>
+              <SelectContent>
+                {["100–300 µm","300–500 µm","400 µm","Other"].map(x=>(<SelectItem key={x} value={x}>{x}</SelectItem>))}
+              </SelectContent>
+            </Select>
+            {form.microsphereSize==="Other" && <Input placeholder="Specify size" onChange={(e)=>handleChange("microsphereOther",e.target.value)}/>}
+
+            <div>
+              <p>Embolization Endpoint</p>
+              {["Mild","Moderate","Near Stasis","Complete"].map(e => (
+                <Button key={e} onClick={()=>handleChange("endpoint",e)} variant={form.endpoint===e?"default":"outline"} className="mr-2 mt-2">{e}</Button>
+              ))}
+            </div>
+
+            <Input placeholder="Number of vessels" onChange={(e)=>handleChange("vesselCount",e.target.value)}/>
+
+            <Select onValueChange={(v)=>handleChange("sedation",v)}>
+              <SelectTrigger><SelectValue placeholder="Sedation"/></SelectTrigger>
+              <SelectContent>
+                {["Local","Moderate Sedation","General"].map(x=>(<SelectItem key={x} value={x}>{x}</SelectItem>))}
+              </SelectContent>
+            </Select>
+            {form.sedation==="Moderate Sedation" && <Input placeholder="Sedation time (min)" onChange={(e)=>handleChange("sedationTime",e.target.value)}/>}
+
+            <Input placeholder="Fluoro time" onChange={(e)=>handleChange("fluoroTime",e.target.value)}/>
+            <Input placeholder="DAP" onChange={(e)=>handleChange("dap",e.target.value)}/>
+            <Input placeholder="Contrast" onChange={(e)=>handleChange("contrast",e.target.value)}/>
+
+            <div>
+              <p>Complications</p>
+              {["None","Non-target embolization","Pain flare","Skin change","Hematoma","Other"].map(c=> (
+                <Button key={c} onClick={()=>toggle("complications",c)} variant={form.complications.includes(c)?"default":"outline"} className="mr-2 mt-2">{c}</Button>
+              ))}
+            </div>
+            {form.complications.includes("Other") && <Input placeholder="Specify complication" onChange={(e)=>handleChange("complicationsOther",e.target.value)}/>}
+
+            <div>
+              <p>Disposition</p>
+              {["Same-day discharge","Admit"].map(d=> (
+                <Button key={d} onClick={()=>handleChange("disposition",d)} variant={form.disposition===d?"default":"outline"} className="mr-2 mt-2">{d}</Button>
+              ))}
+            </div>
+
+            <div>
+              <p>Closure</p>
+              {["Manual","Device"].map(c => (
+                <Button key={c} onClick={()=>handleChange("closure",c)} variant={form.closure===c?"default":"outline"} className="mr-2 mt-2">{c}</Button>
+              ))}
+            </div>
+
+            {form.closure === "Device" && (
+              <div>
+                <p>Closure Device</p>
+                {["AngioSeal","StarClose","Mynx"].map(d => (
+                  <Button key={d} onClick={()=>handleChange("closureDevice",d)} variant={form.closureDevice===d?"default":"outline"} className="mr-2 mt-2">{d}</Button>
+                ))}
+              </div>
+            )}
+
+            <div>
+              <p>Medications</p>
+              {["NSAIDs","Acetaminophen","Opioids","Antibiotics","Steroids"].map(m=> (
+                <Button key={m} onClick={()=>toggle("medications",m)} variant={form.medications.includes(m)?"default":"outline"} className="mr-2 mt-2">{m}</Button>
+              ))}
+            </div>
+
+          </CardContent></Card>
+        </TabsContent>
+
+        <TabsContent value="output">
+          <Card><CardContent className="p-4 space-y-4">
+            <Button onClick={()=>setNote(generateNote())}>Generate Note</Button>
+            {note && <pre className="whitespace-pre-wrap text-sm">{note}</pre>}
+          </CardContent></Card>
+        </TabsContent>
+
+      </Tabs>
+    </div>
+  );
+}
